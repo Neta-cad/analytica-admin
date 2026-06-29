@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytica Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #060f1e; color: #fff; font-family: 'Inter', sans-serif; min-height: 100vh; }
+a { text-decoration: none; color: inherit; }
+
+/* LOGIN SCREEN */
+.login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.login-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 36px 28px; width: 100%; max-width: 380px; }
+.login-logo { font-size: 20px; font-weight: 900; text-align: center; margin-bottom: 4px; }
+.login-logo span { color: #F5A623; }
+.login-sub { font-size: 12px; color: rgba(255,255,255,0.3); text-align: center; margin-bottom: 28px; }
+.login-title { font-size: 20px; font-weight: 800; text-align: center; margin-bottom: 20px; }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255,255,255,0.4); margin-bottom: 6px; display: block; }
+.form-input { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; font-size: 13px; font-family: 'Inter', sans-serif; outline: none; }
+.form-input:focus { border-color: rgba(245,166,35,0.4); }
+.form-input::placeholder { color: rgba(255,255,255,0.2); }
+.btn-login { width: 100%; padding: 12px; background: #F5A623; color: #0A1628; border: none; border-radius: 8px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: 'Inter', sans-serif; margin-top: 6px; }
+.btn-login:hover { background: #f0b84a; }
+.login-alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; background: rgba(231,76,60,0.1); border: 1px solid rgba(231,76,60,0.25); color: #E74C3C; display: none; }
+.login-alert.show { display: block; }
+
+/* ADMIN APP */
+.admin-app { display: none; }
+
+/* TOPNAV */
+.topnav { height: 56px; background: rgba(10,22,40,0.98); border-bottom: 1px solid rgba(255,255,255,0.07); display: flex; align-items: center; padding: 0 20px; gap: 12px; position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
+.nav-logo { font-size: 16px; font-weight: 900; }
+.nav-logo span { color: #F5A623; }
+.nav-admin-badge { padding: 3px 10px; background: rgba(231,76,60,0.15); border: 1px solid rgba(231,76,60,0.3); border-radius: 4px; font-size: 10px; font-weight: 700; color: #E74C3C; text-transform: uppercase; letter-spacing: 1px; }
+.nav-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.nav-user { font-size: 12px; color: rgba(255,255,255,0.4); }
+.btn-logout { padding: 6px 14px; background: transparent; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; color: rgba(255,255,255,0.5); font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+.btn-logout:hover { border-color: #E74C3C; color: #E74C3C; }
+
+/* LAYOUT */
+.layout { display: flex; margin-top: 56px; min-height: calc(100vh - 56px); }
+
+/* SIDEBAR */
+.sidebar { width: 200px; flex-shrink: 0; border-right: 1px solid rgba(255,255,255,0.06); padding: 16px 10px; position: fixed; top: 56px; bottom: 0; left: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.sidebar-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: rgba(255,255,255,0.2); padding: 8px 10px 4px; margin-top: 8px; }
+.sidebar-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.45); border: none; background: transparent; font-family: 'Inter', sans-serif; width: 100%; text-align: left; transition: all 0.15s; }
+.sidebar-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+.sidebar-item.active { background: rgba(245,166,35,0.1); color: #F5A623; font-weight: 600; }
+.sidebar-icon { font-size: 15px; width: 18px; text-align: center; }
+.sidebar-count { margin-left: auto; background: #E74C3C; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; }
+
+/* MAIN */
+.main { margin-left: 200px; flex: 1; padding: 24px; }
+
+/* TABS */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* PAGE HEADER */
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+.page-title { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; }
+.page-sub { font-size: 13px; color: rgba(255,255,255,0.35); margin-top: 2px; }
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.stat-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 16px; }
+.stat-icon { font-size: 20px; margin-bottom: 8px; }
+.stat-num { font-size: 26px; font-weight: 900; color: #F5A623; letter-spacing: -0.5px; }
+.stat-label { font-size: 11px; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+.stat-change { font-size: 11px; font-weight: 600; margin-top: 4px; }
+.change-up { color: #27AE60; }
+
+/* TABLE */
+.table-wrap { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; overflow: hidden; }
+.table-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.06); flex-wrap: wrap; gap: 10px; }
+.table-title { font-size: 13px; font-weight: 700; }
+.table-search { padding: 7px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 7px; color: #fff; font-size: 12px; font-family: 'Inter', sans-serif; outline: none; width: 200px; }
+.table-search:focus { border-color: rgba(245,166,35,0.3); }
+.table-search::placeholder { color: rgba(255,255,255,0.2); }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { text-align: left; padding: 10px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255,255,255,0.3); border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; background: rgba(255,255,255,0.01); }
+.data-table td { padding: 12px 16px; font-size: 13px; color: rgba(255,255,255,0.7); border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(255,255,255,0.02); }
+.table-wrap-scroll { overflow-x: auto; }
+
+/* BADGES */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+.badge-pro { background: rgba(245,166,35,0.12); color: #F5A623; border: 1px solid rgba(245,166,35,0.2); }
+.badge-free { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.35); border: 1px solid rgba(255,255,255,0.08); }
+.badge-pending { background: rgba(245,166,35,0.1); color: #F5A623; }
+.badge-approved { background: rgba(39,174,96,0.1); color: #27AE60; }
+.badge-rejected { background: rgba(231,76,60,0.1); color: #E74C3C; }
+
+/* BUTTONS */
+.btn-sm { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; border: none; transition: all 0.15s; white-space: nowrap; }
+.btn-activate { background: rgba(39,174,96,0.1); color: #27AE60; border: 1px solid rgba(39,174,96,0.25) !important; }
+.btn-activate:hover { background: rgba(39,174,96,0.2); }
+.btn-deactivate { background: rgba(231,76,60,0.1); color: #E74C3C; border: 1px solid rgba(231,76,60,0.25) !important; }
+.btn-deactivate:hover { background: rgba(231,76,60,0.2); }
+.btn-view { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.1) !important; }
+.btn-view:hover { border-color: #F5A623 !important; color: #F5A623; }
+.btn-approve { background: #27AE60; color: #fff; }
+.btn-approve:hover { background: #2ecc71; }
+.btn-reject { background: transparent; color: #E74C3C; border: 1px solid rgba(231,76,60,0.3) !important; }
+.btn-reject:hover { background: rgba(231,76,60,0.1); }
+.btn-refresh { padding: 7px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 7px; color: rgba(255,255,255,0.5); font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+.btn-refresh:hover { color: #fff; }
+
+/* USER AVATAR */
+.user-avatar { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #F5A623, #e8920f); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #0A1628; margin-right: 8px; vertical-align: middle; flex-shrink: 0; }
+
+/* MODAL */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(6px); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+.modal-bg.open { display: flex; }
+.modal { background: #0d1f3c; border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 24px; width: 100%; max-width: 460px; }
+.modal-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+.modal-sub { font-size: 13px; color: rgba(255,255,255,0.35); margin-bottom: 20px; }
+.modal-field { margin-bottom: 12px; }
+.modal-label { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block; }
+.modal-select { width: 100%; padding: 9px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 7px; color: #fff; font-size: 13px; font-family: 'Inter', sans-serif; outline: none; }
+.modal-select:focus { border-color: rgba(245,166,35,0.4); }
+.modal-select option { background: #0d1f3c; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+.btn-confirm { flex: 1; padding: 11px; background: #F5A623; color: #0A1628; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; }
+.btn-confirm:hover { background: #f0b84a; }
+.btn-cancel-modal { padding: 11px 18px; background: transparent; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: rgba(255,255,255,0.4); font-size: 14px; cursor: pointer; font-family: 'Inter', sans-serif; }
+
+/* EMPTY */
+.empty { text-align: center; padding: 48px 20px; color: rgba(255,255,255,0.25); }
+.empty-icon { font-size: 36px; margin-bottom: 12px; }
+.empty p { font-size: 13px; }
+
+/* LOADING */
+.loading { text-align: center; padding: 40px; color: rgba(255,255,255,0.3); font-size: 13px; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 20px; right: 20px; padding: 11px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #fff; z-index: 999; animation: slideUp 0.25s ease; }
+.toast-success { background: #27AE60; }
+.toast-error { background: #E74C3C; }
+.toast-info { background: #2980B9; }
+@keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; padding: 16px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">Analytica<span>.</span></div>
+    <div class="login-sub">Admin Control Panel</div>
+    <div class="login-title">🔐 Admin Login</div>
+    <div class="login-alert" id="login-alert">Invalid email or password</div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" type="email" id="admin-email" placeholder="admin@analytica.com"
+        onkeydown="if(event.key==='Enter') adminLogin()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" id="admin-password" placeholder="Admin password"
+        onkeydown="if(event.key==='Enter') adminLogin()">
+    </div>
+    <button class="btn-login" onclick="adminLogin()">Login to Admin Panel →</button>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div class="admin-app" id="admin-app">
+
+  <!-- TOPNAV -->
+  <nav class="topnav">
+    <div class="nav-logo">Analytica<span>.</span></div>
+    <div class="nav-admin-badge">Admin</div>
+    <div class="nav-right">
+      <div class="nav-user" id="nav-user"></div>
+      <button class="btn-logout" onclick="adminLogout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-label">Overview</div>
+      <button class="sidebar-item active" onclick="setTab('dashboard', this)"><span class="sidebar-icon">📊</span> Dashboard</button>
+      <div class="sidebar-label">Users</div>
+      <button class="sidebar-item" onclick="setTab('users', this)"><span class="sidebar-icon">👥</span> All Users <span class="sidebar-count" id="users-count">0</span></button>
+      <button class="sidebar-item" onclick="setTab('pro-users', this)"><span class="sidebar-icon">⭐</span> Pro Users</button>
+      <div class="sidebar-label">Payments</div>
+      <button class="sidebar-item" onclick="setTab('payments', this)"><span class="sidebar-icon">💳</span> Payments <span class="sidebar-count" id="payments-count" style="background:#F5A623;color:#0A1628;">0</span></button>
+      <div class="sidebar-label">Content</div>
+      <button class="sidebar-item" onclick="setTab('stats', this)"><span class="sidebar-icon">📈</span> Site Stats</button>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+      <!-- DASHBOARD TAB -->
+      <div class="tab-content active" id="tab-dashboard">
+        <div class="page-header">
+          <div>
+            <div class="page-title">👋 Welcome, Admin</div>
+            <div class="page-sub">Here's what's happening on Analytica today</div>
+          </div>
+          <button class="btn-refresh" onclick="loadAllData()">🔄 Refresh</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-num" id="dash-total-users">—</div>
+            <div class="stat-label">Total Users</div>
+            <div class="stat-change change-up" id="dash-new-today">Loading...</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⭐</div>
+            <div class="stat-num" id="dash-pro-users">—</div>
+            <div class="stat-label">Pro Users</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💳</div>
+            <div class="stat-num" id="dash-pending-payments">—</div>
+            <div class="stat-label">Pending Payments</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-num" id="dash-revenue">—</div>
+            <div class="stat-label">Est. Revenue</div>
+          </div>
+        </div>
+
+        <!-- RECENT SIGNUPS -->
+        <div class="table-wrap" style="margin-bottom:20px;">
+          <div class="table-header">
+            <div class="table-title">🆕 Recent Signups</div>
+            <button class="btn-refresh" onclick="setTab('users', document.querySelector('.sidebar-item:nth-child(4)'))">View All →</button>
+          </div>
+          <div class="table-wrap-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Country</th>
+                  <th>Role</th>
+                  <th>Joined</th>
+                  <th>Plan</th>
+                </tr>
+              </thead>
+              <tbody id="recent-signups-body">
+                <tr><td colspan="6" class="loading">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PENDING PAYMENTS -->
+        <div class="table-wrap">
+          <div class="table-header">
+            <div class="table-title">⏳ Pending Payments</div>
+          </div>
+          <div class="table-wrap-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Plan</th>
+                  <th>Reference</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="pending-payments-body">
+                <tr><td colspan="6" class="loading">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS TAB -->
+      <div class="tab-content" id="tab-users">
+        <div class="page-header">
+          <div>
+            <div class="page-title">👥 All Users</div>
+            <div class="page-sub" id="users-sub">Loading...</div>
+          </div>
+          <button class="btn-refresh" onclick="loadUsers()">🔄 Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">
+            <div class="table-title">Registered Members</div>
+            <input class="table-search" type="text" placeholder="🔍 Search users..." oninput="filterUsers(this.value)">
+          </div>
+          <div class="table-wrap-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Country</th>
+                  <th>Role</th>
+                  <th>Plan</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-body">
+                <tr><td colspan="7" class="loading">Loading users...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRO USERS TAB -->
+      <div class="tab-content" id="tab-pro-users">
+        <div class="page-header">
+          <div>
+            <div class="page-title">⭐ Pro Users</div>
+            <div class="page-sub">Members with active Pro subscription</div>
+          </div>
+          <button class="btn-refresh" onclick="loadProUsers()">🔄 Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <div class="table-wrap-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Plan</th>
+                  <th>Activated</th>
+                  <th>Expires</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="pro-users-body">
+                <tr><td colspan="6" class="loading">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAYMENTS TAB -->
+      <div class="tab-content" id="tab-payments">
+        <div class="page-header">
+          <div>
+            <div class="page-title">💳 Payment Requests</div>
+            <div class="page-sub">Review and approve Pro plan payments</div>
+          </div>
+          <button class="btn-refresh" onclick="loadPayments()">🔄 Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">
+            <div class="table-title">All Payment Requests</div>
+            <input class="table-search" type="text" placeholder="🔍 Search..." oninput="filterPayments(this.value)">
+          </div>
+          <div class="table-wrap-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Plan</th>
+                  <th>Reference</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="payments-body">
+                <tr><td colspan="7" class="loading">Loading payments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS TAB -->
+      <div class="tab-content" id="tab-stats">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📈 Site Stats</div>
+            <div class="page-sub">Overview of platform activity</div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-num" id="s-total">—</div><div class="stat-label">Total Users</div></div>
+          <div class="stat-card"><div class="stat-icon">⭐</div><div class="stat-num" id="s-pro">—</div><div class="stat-label">Pro Users</div></div>
+          <div class="stat-card"><div class="stat-icon">🆓</div><div class="stat-num" id="s-free">—</div><div class="stat-label">Free Users</div></div>
+          <div class="stat-card"><div class="stat-icon">💳</div><div class="stat-num" id="s-payments">—</div><div class="stat-label">Total Payments</div></div>
+          <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-num" id="s-pending">—</div><div class="stat-label">Pending</div></div>
+          <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num" id="s-approved">—</div><div class="stat-label">Approved</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ACTIVATE PRO MODAL -->
+<div class="modal-bg" id="activate-modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title">⭐ Activate Pro Plan</div>
+    <div class="modal-sub" id="activate-modal-sub">Activating Pro for user</div>
+    <div class="modal-field">
+      <label class="modal-label">Plan Type</label>
+      <select class="modal-select" id="activate-plan">
+        <option value="monthly">Monthly (30 days)</option>
+        <option value="quarterly" selected>Quarterly (90 days)</option>
+        <option value="yearly">Yearly (365 days)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-confirm" onclick="confirmActivatePro()">✓ Activate Pro</button>
+      <button class="btn-cancel-modal" onclick="document.getElementById('activate-modal').classList.remove('open')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SUPABASE ──
+const SUPABASE_URL = 'https://hwolyuokzniwgqqykokb.supabase.co'
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3b2x5dW9rem5pd2dxcXlrb2tiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyNTk3ODcsImV4cCI6MjA5NTgzNTc4N30.vG1QVha8cXM4e0GMFW8QytRnP0bYK8MJEu-Ex5oO75k'
+
+const { createClient } = supabase
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+// ── ADMIN EMAILS — only these can access ──
+const ADMIN_EMAILS = [
+  'akingboyeayomide29@gmail.com',
+  'mishael@gmail.com',
+  'frank@gmail.com'
+]
+
+let allUsers = []
+let allPayments = []
+let selectedUserId = null
+let selectedUserEmail = null
+
+// ── LOGIN ──
+async function adminLogin() {
+  const email = document.getElementById('admin-email').value.trim()
+  const password = document.getElementById('admin-password').value
+  const alert = document.getElementById('login-alert')
+
+  if (!email || !password) {
+    alert.textContent = 'Please enter email and password'
+    alert.classList.add('show')
+    return
+  }
+
+  const { data, error } = await db.auth.signInWithPassword({ email, password })
+
+  if (error || !data.user) {
+    alert.textContent = 'Invalid email or password'
+    alert.classList.add('show')
+    return
+  }
+
+  if (!ADMIN_EMAILS.includes(data.user.email)) {
+    alert.textContent = '⛔ Access denied. You are not an admin.'
+    alert.classList.add('show')
+    await db.auth.signOut()
+    return
+  }
+
+  // Show admin app
+  document.getElementById('login-screen').style.display = 'none'
+  document.getElementById('admin-app').style.display = 'block'
+  document.getElementById('nav-user').textContent = data.user.email
+  loadAllData()
+}
+
+async function adminLogout() {
+  await db.auth.signOut()
+  document.getElementById('login-screen').style.display = 'flex'
+  document.getElementById('admin-app').style.display = 'none'
+}
+
+// Check if already logged in
+async function checkSession() {
+  const { data: { session } } = await db.auth.getSession()
+  if (session && ADMIN_EMAILS.includes(session.user.email)) {
+    document.getElementById('login-screen').style.display = 'none'
+    document.getElementById('admin-app').style.display = 'block'
+    document.getElementById('nav-user').textContent = session.user.email
+    loadAllData()
+  }
+}
+
+// ── TABS ──
+function setTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'))
+  document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'))
+  document.getElementById(`tab-${tab}`).classList.add('active')
+  if (btn) btn.classList.add('active')
+
+  if (tab === 'users') loadUsers()
+  else if (tab === 'pro-users') loadProUsers()
+  else if (tab === 'payments') loadPayments()
+  else if (tab === 'stats') loadStats()
+}
+
+// ── LOAD ALL DATA ──
+async function loadAllData() {
+  await Promise.all([loadDashboard(), loadUsers(), loadPayments()])
+}
+
+// ── DASHBOARD ──
+async function loadDashboard() {
+  // Total users
+  const { count: totalUsers } = await db
+    .from('user_profiles')
+    .select('*', { count: 'exact', head: true })
+
+  // Pro users
+  const { count: proUsers } = await db
+    .from('user_profiles')
+    .select('*', { count: 'exact', head: true })
+    .eq('is_pro', true)
+
+  // Pending payments
+  const { count: pendingPayments } = await db
+    .from('payment_requests')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'pending')
+
+  document.getElementById('dash-total-users').textContent = totalUsers || 0
+  document.getElementById('dash-pro-users').textContent = proUsers || 0
+  document.getElementById('dash-pending-payments').textContent = pendingPayments || 0
+  document.getElementById('dash-new-today').textContent = `${totalUsers || 0} total registered`
+  document.getElementById('users-count').textContent = totalUsers || 0
+  document.getElementById('payments-count').textContent = pendingPayments || 0
+
+  // Estimate revenue
+  const { data: approvedPayments } = await db
+    .from('payment_requests')
+    .select('plan')
+    .eq('status', 'approved')
+
+  let revenue = 0
+  if (approvedPayments) {
+    approvedPayments.forEach(p => {
+      if (p.plan.includes('monthly')) revenue += 2500
+      else if (p.plan.includes('quarterly')) revenue += 6000
+      else if (p.plan.includes('yearly')) revenue += 20000
+    })
+  }
+  document.getElementById('dash-revenue').textContent = `₦${revenue.toLocaleString()}`
+
+  // Recent signups
+  const { data: recentUsers } = await db
+    .from('user_profiles')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(5)
+
+  const tbody = document.getElementById('recent-signups-body')
+  if (!recentUsers || recentUsers.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="empty-icon">👥</div><p>No users yet</p></div></td></tr>'
+    return
+  }
+
+  tbody.innerHTML = recentUsers.map(u => `
+    <tr>
+      <td><span class="user-avatar">${(u.full_name || u.email || 'U')[0].toUpperCase()}</span>${u.full_name || '—'}</td>
+      <td>${u.email || '—'}</td>
+      <td>—</td>
+      <td>—</td>
+      <td>${u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</td>
+      <td><span class="badge ${u.is_pro ? 'badge-pro' : 'badge-free'}">${u.is_pro ? '⭐ Pro' : 'Free'}</span></td>
+    </tr>`).join('')
+
+  // Pending payments on dashboard
+  const { data: pendingList } = await db
+    .from('payment_requests')
+    .select('*')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(5)
+
+  const pbody = document.getElementById('pending-payments-body')
+  if (!pendingList || pendingList.length === 0) {
+    pbody.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="empty-icon">✅</div><p>No pending payments</p></div></td></tr>'
+    return
+  }
+
+  pbody.innerHTML = pendingList.map(p => `
+    <tr>
+      <td>${p.full_name}</td>
+      <td>${p.email}</td>
+      <td>${p.plan}</td>
+      <td style="font-family:monospace;font-size:12px;">${p.payment_ref}</td>
+      <td>${p.payment_date || '—'}</td>
+      <td>
+        <button class="btn-sm btn-approve" onclick="quickApprove('${p.id}', '${p.email}', '${p.plan}')">✓ Approve</button>
+      </td>
+    </tr>`).join('')
+}
+
+// ── LOAD USERS ──
+async function loadUsers() {
+  const { data, error } = await db
+    .from('user_profiles')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) { showToast('Failed to load users', 'error'); return }
+  allUsers = data || []
+  document.getElementById('users-sub').textContent = `${allUsers.length} total registered users`
+  renderUsers(allUsers)
+}
+
+function renderUsers(users) {
+  const tbody = document.getElementById('users-body')
+  if (!users || users.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="empty-icon">👥</div><p>No users found</p></div></td></tr>'
+    return
+  }
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td><span class="user-avatar">${(u.full_name || u.email || 'U')[0].toUpperCase()}</span>${u.full_name || 'No name'}</td>
+      <td>${u.email || '—'}</td>
+      <td>${u.email || '—'}</td>
+      <td>Member</td>
+      <td><span class="badge ${u.is_pro ? 'badge-pro' : 'badge-free'}">${u.is_pro ? '⭐ Pro' : 'Free'}</span></td>
+      <td>${u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${u.is_pro
+          ? `<button class="btn-sm btn-deactivate" onclick="deactivatePro('${u.id}', '${u.email}')">Remove Pro</button>`
+          : `<button class="btn-sm btn-activate" onclick="openActivateModal('${u.id}', '${u.email}', '${u.full_name || u.email}')">+ Activate Pro</button>`
+        }
+      </td>
+    </tr>`).join('')
+}
+
+function filterUsers(val) {
+  const filtered = allUsers.filter(u =>
+    (u.full_name || '').toLowerCase().includes(val.toLowerCase()) ||
+    (u.email || '').toLowerCase().includes(val.toLowerCase())
+  )
+  renderUsers(filtered)
+}
+
+// ── LOAD PRO USERS ──
+async function loadProUsers() {
+  const { data } = await db
+    .from('user_profiles')
+    .select('*')
+    .eq('is_pro', true)
+    .order('pro_activated_at', { ascending: false })
+
+  const tbody = document.getElementById('pro-users-body')
+  if (!data || data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="empty-icon">⭐</div><p>No Pro users yet</p></div></td></tr>'
+    return
+  }
+  tbody.innerHTML = data.map(u => `
+    <tr>
+      <td><span class="user-avatar">${(u.full_name || u.email || 'U')[0].toUpperCase()}</span>${u.full_name || '—'}</td>
+      <td>${u.email}</td>
+      <td><span class="badge badge-pro">${u.pro_plan || 'Pro'}</span></td>
+      <td>${u.pro_activated_at ? new Date(u.pro_activated_at).toLocaleDateString() : '—'}</td>
+      <td>${u.pro_expires_at ? new Date(u.pro_expires_at).toLocaleDateString() : '—'}</td>
+      <td><button class="btn-sm btn-deactivate" onclick="deactivatePro('${u.id}', '${u.email}')">Remove Pro</button></td>
+    </tr>`).join('')
+}
+
+// ── LOAD PAYMENTS ──
+async function loadPayments() {
+  const { data, error } = await db
+    .from('payment_requests')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) { showToast('Failed to load payments', 'error'); return }
+  allPayments = data || []
+  renderPayments(allPayments)
+}
+
+function renderPayments(payments) {
+  const tbody = document.getElementById('payments-body')
+  if (!payments || payments.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="empty-icon">💳</div><p>No payment requests yet</p></div></td></tr>'
+    return
+  }
+  tbody.innerHTML = payments.map(p => `
+    <tr>
+      <td>${p.full_name}</td>
+      <td>${p.email}</td>
+      <td><span style="font-size:12px;">${p.plan}</span></td>
+      <td style="font-family:monospace;font-size:11px;">${p.payment_ref}</td>
+      <td>${p.payment_date || '—'}</td>
+      <td><span class="badge badge-${p.status}">${p.status}</span></td>
+      <td style="display:flex;gap:6px;">
+        ${p.status === 'pending' ? `
+          <button class="btn-sm btn-approve" onclick="approvePayment('${p.id}', '${p.email}', '${p.plan}')">✓ Approve</button>
+          <button class="btn-sm btn-reject" onclick="rejectPayment('${p.id}')">✗</button>
+        ` : `<span style="font-size:12px;color:rgba(255,255,255,0.3);">${p.status}</span>`}
+      </td>
+    </tr>`).join('')
+}
+
+function filterPayments(val) {
+  const filtered = allPayments.filter(p =>
+    p.full_name.toLowerCase().includes(val.toLowerCase()) ||
+    p.email.toLowerCase().includes(val.toLowerCase()) ||
+    p.payment_ref.toLowerCase().includes(val.toLowerCase())
+  )
+  renderPayments(filtered)
+}
+
+// ── ACTIVATE PRO ──
+function openActivateModal(userId, email, name) {
+  selectedUserId = userId
+  selectedUserEmail = email
+  document.getElementById('activate-modal-sub').textContent = `Activating Pro for ${name}`
+  document.getElementById('activate-modal').classList.add('open')
+}
+
+async function confirmActivatePro() {
+  const plan = document.getElementById('activate-plan').value
+  await activateProForUser(selectedUserId, selectedUserEmail, plan)
+  document.getElementById('activate-modal').classList.remove('open')
+}
+
+async function activateProForUser(userId, email, plan) {
+  const days = plan === 'monthly' ? 30 : plan === 'quarterly' ? 90 : 365
+  const expiresAt = new Date()
+  expiresAt.setDate(expiresAt.getDate() + days)
+
+  const { error } = await db
+    .from('user_profiles')
+    .update({
+      is_pro: true,
+      pro_plan: plan,
+      pro_activated_at: new Date().toISOString(),
+      pro_expires_at: expiresAt.toISOString()
+    })
+    .eq('id', userId)
+
+  if (error) { showToast('Failed to activate Pro: ' + error.message, 'error'); return }
+  showToast(`✅ Pro activated for ${email}!`, 'success')
+  loadAllData()
+}
+
+async function deactivatePro(userId, email) {
+  if (!confirm(`Remove Pro from ${email}?`)) return
+  const { error } = await db
+    .from('user_profiles')
+    .update({ is_pro: false, pro_plan: null, pro_expires_at: null })
+    .eq('id', userId)
+  if (error) { showToast('Failed: ' + error.message, 'error'); return }
+  showToast(`Pro removed from ${email}`, 'info')
+  loadAllData()
+}
+
+// ── APPROVE PAYMENT ──
+async function approvePayment(paymentId, email, plan) {
+  // Find user by email
+  const { data: users } = await db
+    .from('user_profiles')
+    .select('id')
+    .eq('email', email)
+    .limit(1)
+
+  if (users && users.length > 0) {
+    const planType = plan.includes('monthly') ? 'monthly' : plan.includes('quarterly') ? 'quarterly' : 'yearly'
+    await activateProForUser(users[0].id, email, planType)
+  }
+
+  // Update payment status
+  await db
+    .from('payment_requests')
+    .update({ status: 'approved' })
+    .eq('id', paymentId)
+
+  showToast(`✅ Payment approved and Pro activated for ${email}!`, 'success')
+  loadAllData()
+}
+
+async function quickApprove(paymentId, email, plan) {
+  await approvePayment(paymentId, email, plan)
+}
+
+async function rejectPayment(paymentId) {
+  if (!confirm('Reject this payment?')) return
+  await db
+    .from('payment_requests')
+    .update({ status: 'rejected' })
+    .eq('id', paymentId)
+  showToast('Payment rejected', 'info')
+  loadPayments()
+}
+
+// ── STATS ──
+async function loadStats() {
+  const { count: total } = await db.from('user_profiles').select('*', { count: 'exact', head: true })
+  const { count: pro } = await db.from('user_profiles').select('*', { count: 'exact', head: true }).eq('is_pro', true)
+  const { count: payments } = await db.from('payment_requests').select('*', { count: 'exact', head: true })
+  const { count: pending } = await db.from('payment_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending')
+  const { count: approved } = await db.from('payment_requests').select('*', { count: 'exact', head: true }).eq('status', 'approved')
+
+  document.getElementById('s-total').textContent = total || 0
+  document.getElementById('s-pro').textContent = pro || 0
+  document.getElementById('s-free').textContent = (total || 0) - (pro || 0)
+  document.getElementById('s-payments').textContent = payments || 0
+  document.getElementById('s-pending').textContent = pending || 0
+  document.getElementById('s-approved').textContent = approved || 0
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('activate-modal')) {
+    document.getElementById('activate-modal').classList.remove('open')
+  }
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div')
+  t.className = `toast toast-${type}`
+  t.textContent = msg
+  document.body.appendChild(t)
+  setTimeout(() => t.remove(), 3500)
+}
+
+// ── INIT ──
+checkSession()
+</script>
+</body>
+</html>
